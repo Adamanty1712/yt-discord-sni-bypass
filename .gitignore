@@ -1,0 +1,11 @@
+# local files created at runtime
+ca.crt
+ca.key
+ca.thumbprint
+proxy.log
+voice-tunnel.log
+certs/
+usque/
+build/
+*.pyc
+__pycache__/
