@@ -5,9 +5,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey)
 
-Обход блокировки YouTube и Discord без VPN для Windows. Альтернатива zapret, GoodbyeDPI и ByeDPI, которые на Билайн 5G работали нестабильно или не работали совсем.
+Обход блокировки YouTube, Discord и Telegram без VPN для Windows. Альтернатива zapret, GoodbyeDPI и ByeDPI, которые на Билайн 5G работали нестабильно или не работали совсем.
 
-Проверялось на Билайн 5G (мобильный интернет Билайн, Windows 11): YouTube открывается и видео играет, Discord работает вместе с голосовыми каналами. VPN и платные подписки не нужны.
+Проверялось на Билайн 5G (мобильный интернет Билайн, Windows 11): YouTube открывается и видео играет, Discord работает вместе с голосовыми каналами, Telegram открывается и работает. VPN и платные подписки не нужны.
 
 ![YouTube играет на Билайн 5G через yt-discord-sni-bypass](docs/preview.png)
 
@@ -15,6 +15,7 @@
 
 - YouTube: сайт, превью, воспроизведение видео (включая `googlevideo.com`).
 - Discord: сайт, приложение, текст, вложения, голосовые каналы (голос идёт через отдельный туннель Cloudflare WARP).
+- Telegram: приложение и веб-версия. Серверы Telegram блокируются по IP-адресам целиком, поэтому его диапазоны направлены в тот же туннель WARP (нужен шаг 3 установки).
 - Остальные сайты не затрагиваются: прокси пропускает их обычным туннелем без расшифровки.
 
 ## Как это работает
@@ -29,11 +30,13 @@
 
 Голос Discord идёт по UDP на порты 19294–19344 и 50000–50100, Билайн эти пакеты режет. Поэтому голосовые адреса (`104.29.128.0/18` и `35.217.0.0/16`) заворачиваются в туннель [usque](https://github.com/Diniboy1123/usque) (Cloudflare WARP в режиме MASQUE поверх HTTP/2). Всё остальное идёт прежним путём.
 
+С Telegram другой случай: его серверы Билайн блокирует не по имени сайта, а по IP-адресам, поэтому трюки с регистром SNI там не работают. Диапазоны Telegram (`149.154.160.0/20`, `91.108.4.0/22`–`91.108.56.0/22`, `91.105.192.0/23`, `95.161.64.0/20`, `185.76.151.0/24`) направлены в тот же туннель WARP. Поэтому работают и приложение Telegram, и веб-версия через прокси.
+
 ## Кому подойдёт
 
 - У тебя Билайн, и не открываются YouTube или Discord, а zapret, GoodbyeDPI, ByeDPI и другие стратегии не дают стабильного результата.
 - Нужен YouTube с воспроизведением видео, а не только главная страница.
-- Нужен Discord целиком, включая голосовые каналы.
+- Нужен Discord целиком, включая голосовые каналы, и Telegram.
 - Не хочется ставить VPN, платить за подписку или держать включённым сторонний клиент.
 
 Если у тебя другой провайдер, попробовать можно, но поведение DPI там может отличаться: метод опирается на особенности фильтрации Билайна.
@@ -47,7 +50,7 @@ zapret и похожие программы обманывают DPI хитры�
 - имя сайта в верхнем регистре для YouTube и Google Video фильтр не узнаёт, а серверы Google принимают;
 - для видео запрос идёт на адрес кэша Google с именем `www.google.com`, а нужный сервер указывается в заголовке `Host`;
 - Discord подключается без имени сайта, Cloudflare направляет запрос по заголовку `Host`;
-- голос Discord заворачивается в туннель Cloudflare WARP, потому что UDP-пакеты голоса Билайн режет отдельно.
+- голос Discord и Telegram заворачиваются в туннель Cloudflare WARP: UDP-пакеты голоса Билайн режет отдельно, а серверы Telegram блокируются по IP-адресам целиком.
 
 ## Установка
 
@@ -55,9 +58,9 @@ zapret и похожие программы обманывают DPI хитры�
 
 1. Скачай репозиторий: кнопка **Code → Download ZIP**, распакуй в папку без пробелов и кириллицы, например `C:\Tools\yt-discord-sni-bypass`. Готовый `ytproxy.exe` уже лежит в корне, Python для установки не нужен.
 2. Запусти `install.bat` (один раз). Скрипт создаст локальный сертификат, добавит его в доверенные текущего пользователя, включит системный прокси `127.0.0.1:8899` и автозапуск прокси при входе в Windows.
-3. Для голоса в Discord запусти `setup-voice.bat` (один раз, запросит права администратора). Скрипт скачает `usque` и `wintun.dll` с официальных сайтов, зарегистрирует бесплатный профиль Cloudflare WARP и создаст задачу планировщика `YTDiscordVoiceTunnel`.
+3. Для голоса в Discord и Telegram запусти `setup-voice.bat` (один раз, запросит права администратора). Скрипт скачает `usque` и `wintun.dll` с официальных сайтов, зарегистрирует бесплатный профиль Cloudflare WARP и создаст задачу планировщика `YTDiscordVoiceTunnel`. Через неё идут голос Discord и адреса Telegram.
    На Билайне `api.cloudflareclient.com` недоступен без туннеля. Если регистрация не прошла, включи любой VPN на минуту, снова запусти `setup-voice.bat`, а после успеха VPN выключи.
-4. Перезапусти браузер и Discord.
+4. Перезапусти браузер, Discord и Telegram.
 
 Подробная инструкция для пользователя лежит в `ИНСТРУКЦИЯ.txt`.
 
@@ -79,7 +82,7 @@ build.bat
 - `ytproxy.exe` — собранный локальный прокси.
 - `src/proxy.py` — исходный код прокси: локальный CA, выпуск сертификатов, перешифровка доменов YouTube и Discord, обычный туннель для остальных сайтов.
 - `install.bat`, `install.ps1` — установка.
-- `setup-voice.bat`, `setup-voice.ps1`, `voice-tunnel.ps1` — голосовой туннель через usque.
+- `setup-voice.bat`, `setup-voice.ps1`, `voice-tunnel.ps1` — туннель через usque: голос Discord и адреса Telegram.
 - `enable-proxy.ps1`, `disable-proxy.ps1` — включить или выключить системный прокси вручную.
 - `uninstall.bat`, `uninstall.ps1` — удаление.
 - `ИНСТРУКЦИЯ.txt` — пошаговая инструкция простым языком.
@@ -90,7 +93,7 @@ build.bat
 - Настройки рассчитаны на DPI Билайна. У других провайдеров фильтр может вести себя иначе.
 - Аватарки каналов с `yt3.ggpht.com` могут не загружаться, на воспроизведение видео это не влияет.
 - Прокси слушает порт 8899; если он занят, прокси не запустится.
-- Для голоса нужна своя регистрация WARP (её делает `setup-voice.bat`). Готовый `config.json` с чужими ключами в репозиторий не входит.
+- Для голоса и Telegram нужна своя регистрация WARP (её делает `setup-voice.bat`). Готовый `config.json` с чужими ключами в репозиторий не входит.
 
 ## Безопасность
 
@@ -102,7 +105,9 @@ build.bat
 
 **Это безопасно?** Прокси расшифровывает только домены YouTube, Google Video и Discord, остальные сайты идут через обычный туннель без расшифровки. Сертификат создаётся на твоём компьютере и удаляется через `uninstall.bat`.
 
-**Заменит ли это VPN?** Для YouTube и Discord да. Остальные заблокированные сайты и игры, скорее всего, не заработают: метод точечный.
+**Заменит ли это VPN?** Для YouTube, Discord и Telegram да. Остальные заблокированные сайты и игры, скорее всего, не заработают: метод точечный.
+
+**Работает ли Telegram?** Да, после `setup-voice.bat`. Серверы Telegram блокируются по IP-адресам целиком, поэтому его диапазоны идут через тот же туннель WARP, что и голос Discord. Работают и приложение, и веб-версия.
 
 **Почему не грузятся аватарки каналов?** Домен `yt3.ggpht.com` фильтр режет в любом регистре, обойти его пока не получилось. На воспроизведение видео это не влияет.
 
@@ -129,4 +134,4 @@ build.bat
 
 ---
 
-English summary: local HTTPS proxy for Windows that bypasses SNI-based DPI filtering on Beeline (Russia) without a VPN. It re-encrypts YouTube/Google Video connections with uppercase SNI, connects to `googlevideo.com` via `www.google.com` SNI plus Host-based routing, connects to Discord domains without SNI (Cloudflare routes by Host), and tunnels Discord voice UDP ranges through usque (Cloudflare WARP MASQUE over HTTP/2). Everything else passes through as an opaque tunnel. Build the proxy with Python 3.12+ and PyInstaller (`build.bat`). Use at your own risk.
+English summary: local HTTPS proxy for Windows that bypasses SNI-based DPI filtering on Beeline (Russia) without a VPN. It re-encrypts YouTube/Google Video connections with uppercase SNI, connects to `googlevideo.com` via `www.google.com` SNI plus Host-based routing, connects to Discord domains without SNI (Cloudflare routes by Host), and tunnels Discord voice UDP ranges and Telegram IP ranges through usque (Cloudflare WARP MASQUE over HTTP/2). Everything else passes through as an opaque tunnel. Build the proxy with Python 3.12+ and PyInstaller (`build.bat`). Use at your own risk.
