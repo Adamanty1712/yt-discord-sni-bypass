@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>yt-discord-sni-bypass — YouTube, Discord и Telegram на Билайне без VPN</title>
-<meta name="description" content="Локальный обход блокировки YouTube, Discord и Telegram без VPN для Windows. Проверено на Билайн 5G: видео играет, голос в Discord работает, Telegram открывается.">
+<title>yt-discord-sni-bypass — YouTube и Discord на Билайне без VPN</title>
+<meta name="description" content="Локальный обход блокировки YouTube и Discord без VPN для Windows. Проверено на Билайн 5G: видео играет, голос в Discord работает.">
 <style>
   :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --muted:#9da7b3; --accent:#2f81f7; --green:#3fb950; }
   * { box-sizing: border-box; }
@@ -55,8 +55,8 @@
   </nav>
 
   <div class="hero">
-    <h1>YouTube, Discord и Telegram<br>на Билайне без VPN</h1>
-    <p class="sub">Локальный прокси для Windows 10/11. Видео на YouTube играет, Discord работает вместе с голосовыми каналами, Telegram открывается. Бесплатно, без регистрации и подписок. Проверено на Билайн 5G.</p>
+    <h1>YouTube и Discord на Билайне<br>без VPN</h1>
+    <p class="sub">Локальный прокси для Windows 10/11. Видео на YouTube играет, Discord работает вместе с голосовыми каналами. Бесплатно, без регистрации и подписок. Проверено на Билайн 5G.</p>
     <div class="buttons">
       <a class="btn primary" href="https://github.com/Adamanty1712/yt-discord-sni-bypass/releases/latest">Скачать для Windows</a>
       <a class="btn" href="https://github.com/Adamanty1712/yt-discord-sni-bypass/archive/refs/heads/main.zip">Скачать ZIP с исходниками</a>
@@ -72,7 +72,6 @@
     <div class="grid">
       <div class="card"><b>YouTube <span class="ok">✓</span></b><span>Сайт, превью и воспроизведение видео, включая видеосерверы googlevideo.</span></div>
       <div class="card"><b>Discord и голос <span class="ok">✓</span></b><span>Приложение, текст, вложения и голосовые каналы. Для голоса ставится отдельный туннель WARP.</span></div>
-      <div class="card"><b>Telegram <span class="ok">✓</span></b><span>Приложение и веб-версия. Серверы Telegram блокируются по IP-адресам целиком, поэтому его диапазоны идут через тот же туннель WARP.</span></div>
       <div class="card"><b>Без VPN</b><span>Не нужны Happ, WARP-клиент, платные подписки и аккаунты.</span></div>
       <div class="card"><b>Остальные сайты не трогает</b><span>Чужие сайты идут через обычный туннель без расшифровки.</span></div>
     </div>
@@ -83,8 +82,8 @@
     <ol class="steps">
       <li>Скачай архив кнопкой выше и распакуй папку, например в <code>C:\Tools\yt-discord-sni-bypass</code>.</li>
       <li>Запусти <code>install.bat</code>. Он создаст локальный сертификат, включит системный прокси и автозапуск.</li>
-      <li>Для голоса в Discord и Telegram один раз запусти <code>setup-voice.bat</code> от администратора.</li>
-      <li>Перезапусти браузер, Discord и Telegram. Проверь YouTube, голос и Telegram.</li>
+      <li>Для голоса в Discord один раз запусти <code>setup-voice.bat</code> от администратора.</li>
+      <li>Перезапусти браузер и Discord. Проверь YouTube и голосовой канал.</li>
     </ol>
   </section>
 
@@ -94,7 +93,7 @@
       <div class="card"><b>Регистр имени сайта</b><span>YouTube и Google Video прокси открывает с именем в верхнем регистре: <code>WWW.YOUTUBE.COM</code>. Фильтр Билайна сравнивает имя с учётом регистра и пропускает, а серверы Google отвечают как обычно.</span></div>
       <div class="card"><b>Кэш Google и заголовок Host</b><span>Видео грузится с адреса локального кэша Google: подключение идёт с именем <code>www.google.com</code>, а нужный сервер указывается в заголовке <code>Host</code>.</span></div>
       <div class="card"><b>Discord без SNI</b><span>Соединение к серверам Discord уходит без имени сайта. Cloudflare пускает и направляет запрос по заголовку <code>Host</code>.</span></div>
-      <div class="card"><b>Голос и Telegram через WARP</b><span>UDP-пакеты голоса на портах 19294–19344 и 50000–50100 Билайн режет. Туда же режутся серверы Telegram: они блокируются по IP-адресам целиком. Голосовые адреса и диапазоны Telegram заворачиваются в туннель usque (Cloudflare WARP).</span></div>
+      <div class="card"><b>Голос через WARP</b><span>UDP-пакеты голоса на портах 19294–19344 и 50000–50100 Билайн режет. Только голосовые адреса заворачиваются в туннель usque (Cloudflare WARP).</span></div>
     </div>
   </section>
 
