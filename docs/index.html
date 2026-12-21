@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>yt-discord-sni-bypass — YouTube и Discord на Билайне без VPN</title>
+<meta name="description" content="Локальный обход блокировки YouTube и Discord без VPN для Windows. Проверено на Билайн 5G: видео играет, голос в Discord работает.">
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --muted:#9da7b3; --accent:#2f81f7; --green:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background:
+    radial-gradient(900px 400px at 50% -100px, rgba(47,129,247,.25), transparent 70%), var(--bg); color:var(--text); line-height:1.55; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+  nav { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:46px; }
+  nav .name { font-weight:700; letter-spacing:.2px; }
+  nav a { color: var(--muted); text-decoration:none; font-size:14px; margin-left:18px; }
+  nav a:hover { color: var(--text); }
+  .hero { text-align:center; }
+  h1 { font-size: clamp(30px, 5vw, 46px); line-height:1.15; margin: 0 0 14px; }
+  .sub { color: var(--muted); font-size: 18px; max-width: 720px; margin: 0 auto 28px; }
+  .buttons { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom: 38px; }
+  .btn { display:inline-block; padding: 12px 22px; border-radius: 10px; font-weight:600; text-decoration:none; border:1px solid var(--line); color:var(--text); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color:#fff; }
+  .btn.primary:hover { filter: brightness(1.1); }
+  .btn:hover { border-color:#8b949e; }
+  .shot { border:1px solid var(--line); border-radius: 14px; overflow:hidden; box-shadow: 0 18px 60px rgba(0,0,0,.45); margin: 0 auto 12px; max-width: 860px; }
+  .shot img { display:block; width:100%; height:auto; }
+  .cap { color: var(--muted); font-size: 13px; text-align:center; margin-bottom: 46px; }
+  h2 { font-size: 26px; margin: 0 0 18px; }
+  section { margin-top: 46px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border:1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .card b { display:block; margin-bottom: 6px; }
+  .card span { color: var(--muted); font-size: 14px; }
+  ol.steps { counter-reset: s; list-style:none; padding:0; margin:0; display:grid; gap:12px; }
+  ol.steps li { background: var(--panel); border:1px solid var(--line); border-radius: 12px; padding: 14px 16px 14px 56px; position:relative; }
+  ol.steps li::before { counter-increment: s; content: counter(s); position:absolute; left:16px; top:13px; width:26px; height:26px; border-radius:50%; background: var(--accent); color:#fff; font-weight:700; text-align:center; line-height:26px; font-size:14px; }
+  code { background:#21262d; padding: 2px 6px; border-radius: 6px; font-size: .92em; }
+  pre { background: var(--panel); border:1px solid var(--line); border-radius: 10px; padding: 14px; overflow:auto; }
+  .note { border-left: 3px solid var(--accent); padding: 8px 14px; background: rgba(47,129,247,.08); border-radius: 0 8px 8px 0; color: var(--muted); }
+  footer { margin-top: 56px; padding-top: 22px; border-top:1px solid var(--line); color: var(--muted); font-size: 14px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  footer a { color: var(--muted); }
+  .ok { color: var(--green); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="name">yt-discord-sni-bypass</div>
+    <div>
+      <a href="https://github.com/Adamanty1712/yt-discord-sni-bypass">GitHub</a>
+      <a href="https://github.com/Adamanty1712/yt-discord-sni-bypass/releases/latest">Релизы</a>
+      <a href="https://github.com/Adamanty1712/yt-discord-sni-bypass#readme">README</a>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <h1>YouTube и Discord на Билайне<br>без VPN</h1>
+    <p class="sub">Локальный прокси для Windows 10/11. Видео на YouTube играет, Discord работает вместе с голосовыми каналами. Бесплатно, без регистрации и подписок. Проверено на Билайн 5G.</p>
+    <div class="buttons">
+      <a class="btn primary" href="https://github.com/Adamanty1712/yt-discord-sni-bypass/releases/latest">Скачать для Windows</a>
+      <a class="btn" href="https://github.com/Adamanty1712/yt-discord-sni-bypass/archive/refs/heads/main.zip">Скачать ZIP с исходниками</a>
+      <a class="btn" href="https://github.com/Adamanty1712/yt-discord-sni-bypass">Открыть на GitHub</a>
+    </div>
+  </div>
+
+  <div class="shot"><img src="preview.png" alt="Видео YouTube играет через yt-discord-sni-bypass"></div>
+  <div class="cap">YouTube играет на Билайн 5G через этот обход, VPN выключен</div>
+
+  <section>
+    <h2>Что умеет</h2>
+    <div class="grid">
+      <div class="card"><b>YouTube <span class="ok">✓</span></b><span>Сайт, превью и воспроизведение видео, включая видеосерверы googlevideo.</span></div>
+      <div class="card"><b>Discord и голос <span class="ok">✓</span></b><span>Приложение, текст, вложения и голосовые каналы. Для голоса ставится отдельный туннель WARP.</span></div>
+      <div class="card"><b>Без VPN</b><span>Не нужны Happ, WARP-клиент, платные подписки и аккаунты.</span></div>
+      <div class="card"><b>Остальные сайты не трогает</b><span>Чужие сайты идут через обычный туннель без расшифровки.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Установка</h2>
+    <ol class="steps">
+      <li>Скачай архив кнопкой выше и распакуй папку, например в <code>C:\Tools\yt-discord-sni-bypass</code>.</li>
+      <li>Запусти <code>install.bat</code>. Он создаст локальный сертификат, включит системный прокси и автозапуск.</li>
+      <li>Для голоса в Discord один раз запусти <code>setup-voice.bat</code> от администратора.</li>
+      <li>Перезапусти браузер и Discord. Проверь YouTube и голосовой канал.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Как это работает</h2>
+    <div class="grid">
+      <div class="card"><b>Регистр имени сайта</b><span>YouTube и Google Video прокси открывает с именем в верхнем регистре: <code>WWW.YOUTUBE.COM</code>. Фильтр Билайна сравнивает имя с учётом регистра и пропускает, а серверы Google отвечают как обычно.</span></div>
+      <div class="card"><b>Кэш Google и заголовок Host</b><span>Видео грузится с адреса локального кэша Google: подключение идёт с именем <code>www.google.com</code>, а нужный сервер указывается в заголовке <code>Host</code>.</span></div>
+      <div class="card"><b>Discord без SNI</b><span>Соединение к серверам Discord уходит без имени сайта. Cloudflare пускает и направляет запрос по заголовку <code>Host</code>.</span></div>
+      <div class="card"><b>Голос через WARP</b><span>UDP-пакеты голоса на портах 19294–19344 и 50000–50100 Билайн режет. Только голосовые адреса заворачиваются в туннель usque (Cloudflare WARP).</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ограничения</h2>
+    <p class="note">Настройки рассчитаны на DPI Билайна. На других провайдерах может работать иначе. Аватарки каналов с <code>yt3.ggpht.com</code> могут не загружаться. Версия только для Windows 10/11 x64. На Android и iPhone не ставится.</p>
+  </section>
+
+  <footer>
+    <div>Лицензия MIT. Исходный код открыт на <a href="https://github.com/Adamanty1712/yt-discord-sni-bypass">GitHub</a>.</div>
+    <div>Если помогло, поставь звезду репозиторию.</div>
+  </footer>
+</div>
+</body>
+</html>
