@@ -51,6 +51,7 @@
       <a href="https://github.com/Adamanty1712/yt-discord-sni-bypass">GitHub</a>
       <a href="https://github.com/Adamanty1712/yt-discord-sni-bypass/releases/latest">Релизы</a>
       <a href="https://github.com/Adamanty1712/yt-discord-sni-bypass#readme">README</a>
+      <a href="https://github.com/Adamanty1712/yt-discord-sni-bypass/blob/main/README.en.md">English</a>
     </div>
   </nav>
 
@@ -74,6 +75,10 @@
       <div class="card"><b>Discord и голос <span class="ok">✓</span></b><span>Приложение, текст, вложения и голосовые каналы. Для голоса ставится отдельный туннель WARP.</span></div>
       <div class="card"><b>Без VPN</b><span>Не нужны Happ, WARP-клиент, платные подписки и аккаунты.</span></div>
       <div class="card"><b>Остальные сайты не трогает</b><span>Чужие сайты идут через обычный туннель без расшифровки.</span></div>
+      <div class="card"><b>Значок в трее <span class="ok">✓</span></b><span>Статус, включение и выключение обхода, проверка, перезапуск прокси и просмотр журнала в пару кликов.</span></div>
+      <div class="card"><b>Сторож <span class="ok">✓</span></b><span>Если прокси упадёт, он перезапустится сам. Если падает слишком часто — системный прокси выключится, чтобы браузер не остался без интернета.</span></div>
+      <div class="card"><b>Установка с проверкой <span class="ok">✓</span></b><span>Мастер сразу проверяет YouTube, видео, Discord и голос и пишет отчёт report.txt со строками [OK] и [FAIL].</span></div>
+      <div class="card"><b>Автообновление и свои сайты <span class="ok">✓</span></b><span>Раз в сутки проверяется новая версия на GitHub. В config.json можно добавить другие домены — прокси сам подберёт для них способ обхода.</span></div>
     </div>
   </section>
 
@@ -81,9 +86,10 @@
     <h2>Установка</h2>
     <ol class="steps">
       <li>Скачай архив кнопкой выше и распакуй папку, например в <code>C:\Tools\yt-discord-sni-bypass</code>.</li>
-      <li>Запусти <code>install.bat</code>. Он создаст локальный сертификат, включит системный прокси и автозапуск.</li>
+      <li>Запусти <code>install.bat</code>. Он создаст локальный сертификат, настроит значок в трее, включит системный прокси и сам проверит YouTube и Discord.</li>
       <li>Для голоса в Discord один раз запусти <code>setup-voice.bat</code> от администратора.</li>
-      <li>Перезапусти браузер и Discord. Проверь YouTube и голосовой канал.</li>
+      <li>Перезапусти браузер и Discord. Проверь YouTube и голосовой канал. Управление — через значок рядом с часами.</li>
+      <li>По желанию: <code>setup-telegram.bat</code> поставит отдельный компонент Flowseal tg-ws-proxy для Telegram Desktop.</li>
     </ol>
   </section>
 

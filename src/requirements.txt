@@ -1,2 +1,4 @@
 cryptography>=42
 pyinstaller>=6.0
+pystray>=0.19
+Pillow>=10

@@ -1,0 +1,62 @@
+name: Сообщить о проблеме
+description: Что-то не работает или работает не так, как ожидалось
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за отчёт. Перед отправкой загляни в отчёт самопроверки: меню значка в трее → «Проверить сейчас», файл `report.txt` рядом с программой. Строки `[FAIL]` подскажут, что именно сломалось.
+  - type: input
+    id: windows
+    attributes:
+      label: Версия Windows
+      placeholder: "Windows 11 23H2 x64"
+    validations:
+      required: true
+  - type: input
+    id: isp
+    attributes:
+      label: Провайдер и город
+      placeholder: "Билайн, Новосибирск"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия программы
+      description: Видна в заголовке окна трея или в первой строке report.txt
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Что не работает
+      description: YouTube (сайт, видео, превью), Discord (сайт, чат, голос), установка, обновление?
+      placeholder: "Видео на YouTube не запускается, сайт при этом открывается..."
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Текст report.txt
+      description: Вставь сюда содержимое report.txt (без личных данных)
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Последние строки proxy.log
+      description: Последние 20–30 строк из proxy.log рядом с программой
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Что уже проверено
+      options:
+        - label: Браузер и Discord перезапущены после установки
+        - label: Запускал «Проверить сейчас» из меню трея
+        - label: Пробовал выключить и снова включить обход
