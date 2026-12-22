@@ -3,8 +3,13 @@ $ErrorActionPreference = 'Stop'
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $tgDir = Join-Path $dir 'tgws'
-New-Item -ItemType Directory -Force -Path $tgDir | Out-Null
 $exe = Join-Path $tgDir 'TgWsProxy_windows.exe'
+if (Get-NetTCPConnection -LocalPort 1443 -State Listen -ErrorAction SilentlyContinue) {
+    Write-Host 'A local MTProto proxy is already listening on 127.0.0.1:1443 (probably TgWsProxy is already installed and running).'
+    Write-Host 'Use its tray icon: right-click -> "Open in Telegram". If Telegram is not connected, use "Copy Link" and send it to Saved Messages, or add the MTProto proxy manually: 127.0.0.1, port 1443.'
+    exit 0
+}
+New-Item -ItemType Directory -Force -Path $tgDir | Out-Null
 if (-not (Test-Path $exe)) {
     Write-Host 'Downloading TgWsProxy (Flowseal/tg-ws-proxy) from GitHub...'
     $urls = @(
