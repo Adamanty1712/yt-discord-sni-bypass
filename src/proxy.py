@@ -1052,7 +1052,7 @@ def run_selftest():
     lines.append("[INFO] Telegram не поддерживается: для приложения используйте tg-ws-proxy")
     lines.append("")
     lines.append("Итог: " + ("всё работает" if core_ok else "есть проблемы, смотри строки [FAIL]"))
-    report = "\r\n".join(lines) + "\r\n"
+    report = "\n".join(lines) + "\n"
     try:
         with open(REPORT_PATH, "w", encoding="utf-8-sig") as f:
             f.write(report)
