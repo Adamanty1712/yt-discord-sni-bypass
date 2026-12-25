@@ -22,6 +22,7 @@ else:
 
 PROXY_EXE = os.path.join(BASE, "ytproxy.exe")
 PROXY_LOG = os.path.join(BASE, "proxy.log")
+CONFIG_PATH = os.path.join(BASE, "config.json")
 REPORT_PATH = os.path.join(BASE, "report.txt")
 UPDATE_STATE_PATH = os.path.join(BASE, "update_state.json")
 TRAY_LOG = os.path.join(BASE, "tray.log")
@@ -255,6 +256,29 @@ def open_logs(icon=None, item=None):
             pass
 
 
+def open_config(icon=None, item=None):
+    if not os.path.exists(CONFIG_PATH):
+        try:
+            with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+                json.dump({
+                    "port": _port(),
+                    "custom_domains": [],
+                    "discord_mode": "nosni",
+                }, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            msgbox("Не удалось создать config.json: %r" % (e,), error=True)
+            return
+    try:
+        os.startfile(CONFIG_PATH)
+    except Exception:
+        try:
+            subprocess.Popen(["notepad.exe", CONFIG_PATH])
+        except Exception as e:
+            msgbox("Не удалось открыть config.json: %r" % (e,), error=True)
+            return
+    notify("После правки config.json нажми «Перезапустить прокси» в меню трея.")
+
+
 def open_update(icon=None, item=None):
     st = update_info()
     if st and st.get("url"):
@@ -372,6 +396,7 @@ def _build_menu():
         pystray.MenuItem(_update_text, _update_action),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Открыть папку и журнал", open_logs),
+        pystray.MenuItem("Открыть config.json", open_config),
         pystray.MenuItem("Сайт проекта на GitHub", lambda icon, item: webbrowser.open(REPO_URL)),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Выход", lambda icon, item: icon.stop()),

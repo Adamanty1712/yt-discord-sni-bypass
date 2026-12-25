@@ -39,18 +39,34 @@ Telegram is **not** handled by the proxy: its servers are blocked by IP ranges o
 
 `uninstall.bat` removes the system proxy, autostart, trusted certificate, processes and the voice task.
 
-## Custom domains
+## Settings
 
-`config.json` (created on first run, see `config.example.json`):
+`config.json` (created on first run, see `config.example.json`; the tray menu has "Открыть config.json"):
 
 ```json
 {
   "port": 8899,
-  "custom_domains": ["example.com"]
+  "custom_domains": ["example.com"],
+  "discord_mode": "nosni"
 }
 ```
 
+`discord_mode`:
+
+- `nosni` (default): the proxy intercepts Discord domains and connects upstream without SNI; Cloudflare routes by `Host`.
+- `plain`: Discord is not intercepted and goes through the ordinary opaque tunnel with normal SNI. Try this if Discord does not start at all with the bypass. Restart the proxy from the tray after editing.
+
 For each custom domain the proxy probes three methods once (plain, uppercase SNI, no SNI + Host), picks a working one and caches it in `autoprobe.json` for 6 hours. Subdomains are covered automatically. Manual probe: `ytproxy.exe --probe example.com`.
+
+## Troubleshooting voice setup
+
+If `setup-voice.bat` says `Could not register a WARP profile`, `api.cloudflareclient.com` is unreachable from your network and `usque` cannot register. Steps:
+
+1. Disable the bypass in the tray for a minute.
+2. Turn on a system-wide VPN (TUN client, not a browser extension) and check in PowerShell: `curl.exe -sS -m 15 -o NUL -w "%{http_code}" https://api.cloudflareclient.com/` (any HTTP code means it is reachable).
+3. Run `setup-voice.bat` again, then turn the VPN off and enable the bypass.
+
+Alternatively register the profile on another PC/network, copy its `usque\config.json` next to `setup-voice.bat` as `usque-config.json`, and run `setup-voice.bat` again. Keep that file private: it contains your WARP profile.
 
 ## Build from source
 

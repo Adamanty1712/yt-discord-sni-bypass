@@ -1,4 +1,5 @@
 {
   "port": 8899,
-  "custom_domains": []
+  "custom_domains": [],
+  "discord_mode": "nosni"
 }

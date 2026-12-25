@@ -31,7 +31,7 @@ import time
 import traceback
 import urllib.request
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 REPO_URL = "https://github.com/Adamanty1712/yt-discord-sni-bypass"
 UPDATE_URL = "https://api.github.com/repos/Adamanty1712/yt-discord-sni-bypass/releases/latest"
 
@@ -54,6 +54,7 @@ CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 DEFAULT_CONFIG = {
     "port": 8899,
     "custom_domains": [],
+    "discord_mode": "nosni",
 }
 
 
@@ -561,10 +562,19 @@ def _custom_mode(host):
     return None
 
 
+def discord_mode():
+    v = str(CONFIG.get("discord_mode", "nosni")).strip().lower()
+    if v in ("plain", "tunnel", "off", "none"):
+        return "plain"
+    return "nosni"
+
+
 def mode_for(host):
     if matches(host, YT_SUFFIXES):
         return "yt"
     if matches(host, DC_SUFFIXES):
+        if discord_mode() == "plain":
+            return None
         return "dc"
     return _custom_mode(host)
 
@@ -893,7 +903,7 @@ def run_server():
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     srv.bind((LISTEN_HOST, LISTEN_PORT))
     srv.listen(512)
-    log("listening on %s:%d (version %s)" % (LISTEN_HOST, LISTEN_PORT, __version__))
+    log("listening on %s:%d (version %s, discord_mode=%s)" % (LISTEN_HOST, LISTEN_PORT, __version__, discord_mode()))
     threading.Thread(target=_update_thread, daemon=True).start()
     while True:
         try:
@@ -1049,6 +1059,7 @@ def run_selftest():
     st = _read_update_state()
     if st.get("newer"):
         lines.append("[INFO] Доступно обновление %s: %s" % (st.get("latest"), st.get("url", REPO_URL)))
+    lines.append("[INFO] Discord: " + ("обычный туннель (discord_mode=plain)" if discord_mode() == "plain" else "перехват без SNI (discord_mode=nosni)"))
     lines.append("[INFO] Telegram не поддерживается: для приложения используйте tg-ws-proxy")
     lines.append("")
     lines.append("Итог: " + ("всё работает" if core_ok else "есть проблемы, смотри строки [FAIL]"))

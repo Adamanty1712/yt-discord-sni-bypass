@@ -48,15 +48,30 @@ if (-not (Test-Path $wintunDll)) {
     Copy-Item $found.FullName $wintunDll -Force
 }
 
+$importConfig = Join-Path $scriptDir 'usque-config.json'
+if (-not (Test-Path $configJson) -and (Test-Path $importConfig)) {
+    Copy-Item $importConfig $configJson -Force
+    Write-Host 'Using the WARP profile from usque-config.json.'
+}
+
 if (-not (Test-Path $configJson)) {
     Write-Host 'Registering a free Cloudflare WARP profile (usque register)...'
+    Write-Host 'Note: api.cloudflareclient.com must be reachable right now. If it is blocked, turn off the bypass and turn on a system-wide VPN first.'
+    $regOut = ''
     Push-Location $usqueDir
     try {
-        & $usqueExe register --accept-tos 2>&1 | Out-Host
-    } catch {}
+        $regOut = (& $usqueExe register --accept-tos 2>&1 | Out-String).Trim()
+    } catch {
+        $regOut = $_.Exception.Message
+    }
     Pop-Location
+    if ($regOut) { Write-Host $regOut }
     if (-not (Test-Path $configJson)) {
-        Fail 'Could not register a WARP profile: api.cloudflareclient.com is probably blocked on this network. Turn on any VPN for one minute, run setup-voice.bat again, then turn the VPN off.'
+        $lastLine = ($regOut -split "`r?`n" | Where-Object { $_.Trim() -ne '' } | Select-Object -Last 1)
+        if (-not $lastLine) { $lastLine = 'no output' }
+        if ($lastLine.Length -gt 240) { $lastLine = $lastLine.Substring(0, 240) + '...' }
+        $msg = "Could not register a WARP profile: api.cloudflareclient.com is not reachable.`n`nusque said: $lastLine`n`n1. Tray -> Disable bypass for a minute.`n2. Turn on a system-wide VPN (not a browser extension) and check in PowerShell:`n   curl.exe -sS -m 15 -o NUL -w `"%{http_code}`" https://api.cloudflareclient.com/`n3. Run setup-voice.bat again, then turn the VPN off and enable bypass.`n`nIf it still fails: register on another PC/network, copy its usque\config.json next to setup-voice.bat as usque-config.json and run setup-voice.bat again."
+        Fail $msg
     }
 }
 
