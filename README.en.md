@@ -17,7 +17,9 @@ A local proxy for Windows 10/11 x64 that bypasses SNI-based DPI blocking of YouT
 - **Watchdog**: restarts the proxy if it crashes; if it crashes 4 times within 2 minutes, the watchdog disables the Windows system proxy so the browser does not lose the whole internet.
 - **Installer self-test**: `install.bat` checks YouTube, Discord, certificate and proxy settings and writes `report.txt`.
 - **Update check**: once a day the tool asks GitHub for the latest release and shows a tray notice when a newer version exists.
+- **Auto mode selection**: for YouTube and Discord the proxy checks once whether a plain connection works; if not, it tries uppercase SNI or no-SNI and remembers the working method for 6 hours. This adapts to different ISPs and leaves traffic untouched where nothing is blocked.
 - **Custom domains**: add more domains to `config.json`; the proxy probes plain, uppercase-SNI and no-SNI + Host for each of them and remembers the working method.
+- **One-file installer**: `YTDiscordBypass-Setup.exe` bundles the binaries, scripts, `usque.exe` and `wintun.dll`.
 
 ## How it works
 
@@ -32,12 +34,12 @@ Telegram is **not** handled by the proxy: its servers are blocked by IP ranges o
 
 ## Install
 
-1. Download the repository (Code → Download ZIP) and extract it to a folder without spaces or non-Latin characters, e.g. `C:\Tools\yt-discord-sni-bypass`. `ytproxy.exe` and `yttray.exe` are already in the root; Python is not needed.
-2. Run `install.bat`. It creates a per-machine local CA, trusts it for the current user, enables the system proxy `127.0.0.1:8899`, sets up tray autostart and runs a self-test.
-3. Optional, for Discord voice: run `setup-voice.bat` as administrator. It downloads `usque` and `wintun.dll`, registers a free Cloudflare WARP profile and creates the `YTDiscordVoiceTunnel` scheduled task. If registration fails because `api.cloudflareclient.com` is blocked, turn on any VPN for a minute, run `setup-voice.bat` again, then turn the VPN off.
+1. Download one file — `YTDiscordBypass-Setup.exe` — from the [latest release](https://github.com/Adamanty1712/yt-discord-sni-bypass/releases/latest) (`releases/latest/download/YTDiscordBypass-Setup.exe`). It already contains `ytproxy.exe`, `yttray.exe`, all scripts, `usque.exe` and `wintun.dll`; Python is not needed.
+2. Run `YTDiscordBypass-Setup.exe`. It extracts files to `%LOCALAPPDATA%\Programs\yt-discord-sni-bypass` (or updates an existing `C:\Tools\yt-discord-sni-bypass`), creates a per-machine local CA, trusts it for the current user, enables the system proxy `127.0.0.1:8899`, sets up tray autostart and runs a self-test. Existing `config.json`, CA and WARP profile are kept on upgrade.
+3. Optional, for Discord voice: run `setup-voice.bat` from the install folder as administrator. `usque` and `wintun.dll` are already bundled; it registers a free Cloudflare WARP profile and creates the `YTDiscordVoiceTunnel` scheduled task. If registration fails because `api.cloudflareclient.com` is blocked, disable the bypass in the tray, turn on a system-wide VPN for a minute, run `setup-voice.bat` again, then turn the VPN off.
 4. Restart your browser and Discord.
 
-`uninstall.bat` removes the system proxy, autostart, trusted certificate, processes and the voice task.
+Manual install without the installer: unpack `yt-discord-sni-bypass-portable.zip` from the release and run `install.bat`. `uninstall.bat` removes the system proxy, autostart, trusted certificate, processes and the voice task.
 
 ## Settings
 
@@ -47,14 +49,21 @@ Telegram is **not** handled by the proxy: its servers are blocked by IP ranges o
 {
   "port": 8899,
   "custom_domains": ["example.com"],
-  "discord_mode": "nosni"
+  "discord_mode": "auto",
+  "youtube_mode": "auto"
 }
 ```
 
 `discord_mode`:
 
-- `nosni` (default): the proxy intercepts Discord domains and connects upstream without SNI; Cloudflare routes by `Host`.
-- `plain`: Discord is not intercepted and goes through the ordinary opaque tunnel with normal SNI. Try this if Discord does not start at all with the bypass. Restart the proxy from the tray after editing.
+- `auto` (default): probes plain, uppercase SNI and no-SNI once; if plain works, Discord is left un-intercepted; otherwise the working upstream method is used. Cached for 6 hours.
+- `nosni`: always intercept Discord and connect upstream without SNI; Cloudflare routes by `Host` (works on Beeline).
+- `upper`: intercept and connect upstream with uppercase SNI.
+- `plain`: do not intercept Discord; pass it through the ordinary opaque tunnel.
+
+`youtube_mode`: `auto` (default; plain if it works, otherwise uppercase SNI + Google cache routing), `upper` (always bypass), `plain` (do not intercept). Restart the proxy from the tray after editing.
+
+These modes cover SNI-based filtering; IP-level blocking or bandwidth throttling (e.g. `googlevideo` on Rostelecom) still needs a VPN or another tool.
 
 For each custom domain the proxy probes three methods once (plain, uppercase SNI, no SNI + Host), picks a working one and caches it in `autoprobe.json` for 6 hours. Subdomains are covered automatically. Manual probe: `ytproxy.exe --probe example.com`.
 

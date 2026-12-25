@@ -59,8 +59,8 @@
     <h1>YouTube и Discord на Билайне<br>без VPN</h1>
     <p class="sub">Локальный прокси для Windows 10/11. Видео на YouTube играет, Discord работает вместе с голосовыми каналами. Бесплатно, без регистрации и подписок. Проверено на Билайн 5G.</p>
     <div class="buttons">
-      <a class="btn primary" href="https://github.com/Adamanty1712/yt-discord-sni-bypass/releases/latest">Скачать для Windows</a>
-      <a class="btn" href="https://github.com/Adamanty1712/yt-discord-sni-bypass/archive/refs/heads/main.zip">Скачать ZIP с исходниками</a>
+      <a class="btn primary" href="https://github.com/Adamanty1712/yt-discord-sni-bypass/releases/latest/download/YTDiscordBypass-Setup.exe">Скачать одним файлом для Windows</a>
+      <a class="btn" href="https://github.com/Adamanty1712/yt-discord-sni-bypass/releases/latest/download/yt-discord-sni-bypass-portable.zip">Портативный ZIP</a>
       <a class="btn" href="https://github.com/Adamanty1712/yt-discord-sni-bypass">Открыть на GitHub</a>
     </div>
   </div>
@@ -79,17 +79,19 @@
       <div class="card"><b>Сторож <span class="ok">✓</span></b><span>Если прокси упадёт, он перезапустится сам. Если падает слишком часто — системный прокси выключится, чтобы браузер не остался без интернета.</span></div>
       <div class="card"><b>Установка с проверкой <span class="ok">✓</span></b><span>Мастер сразу проверяет YouTube, видео, Discord и голос и пишет отчёт report.txt со строками [OK] и [FAIL].</span></div>
       <div class="card"><b>Автообновление и свои сайты <span class="ok">✓</span></b><span>Раз в сутки проверяется новая версия на GitHub. В config.json можно добавить другие домены — прокси сам подберёт для них способ обхода.</span></div>
-      <div class="card"><b>Настройки под себя <span class="ok">✓</span></b><span>Если Discord с обходом не запускается, в config.json есть <code>discord_mode: "plain"</code> — Discord идёт обычным туннелем без перехвата. Файл открывается из меню трея.</span></div>
+      <div class="card"><b>Настройки под себя <span class="ok">✓</span></b><span>Если Discord с обходом не запускается, в config.json есть <code>discord_mode</code>: <code>auto</code>, <code>nosni</code>, <code>upper</code> или <code>plain</code>. Файл открывается из меню трея.</span></div>
+      <div class="card"><b>Один установочный файл <span class="ok">✓</span></b><span><code>YTDiscordBypass-Setup.exe</code> уже содержит программу, скрипты, usque и wintun: скачиваешь один файл, запускаешь, и всё ставится и проверяется само.</span></div>
+      <div class="card"><b>Автоподбор для разных провайдеров <span class="ok">✓</span></b><span>Для YouTube и Discord прокси сам проверяет, проходит ли обычное подключение, и если нет — пробует верхний регистр SNI или вариант без SNI. При блокировке по IP или шейпинге скорости поможет только VPN.</span></div>
     </div>
   </section>
 
   <section>
     <h2>Установка</h2>
     <ol class="steps">
-      <li>Скачай архив кнопкой выше и распакуй папку, например в <code>C:\Tools\yt-discord-sni-bypass</code>.</li>
-      <li>Запусти <code>install.bat</code>. Он создаст локальный сертификат, настроит значок в трее, включит системный прокси и сам проверит YouTube и Discord.</li>
-      <li>Для голоса в Discord один раз запусти <code>setup-voice.bat</code> от администратора.</li>
-      <li>Перезапусти браузер и Discord. Проверь YouTube и голосовой канал. Управление — через значок рядом с часами.</li>
+      <li>Скачай один файл <code>YTDiscordBypass-Setup.exe</code> кнопкой выше и запусти его.</li>
+      <li>Он распакует файлы в <code>%LOCALAPPDATA%\Programs\yt-discord-sni-bypass</code>, создаст локальный сертификат, настроит значок в трее, включит системный прокси и сам проверит YouTube и Discord.</li>
+      <li>Для голоса в Discord один раз запусти <code>setup-voice.bat</code> из папки установки от администратора.</li>
+      <li>Перезапусти браузер и Discord. Управление — через значок рядом с часами.</li>
       <li>По желанию: <code>setup-telegram.bat</code> поставит отдельный компонент Flowseal tg-ws-proxy для Telegram Desktop.</li>
     </ol>
   </section>
@@ -106,7 +108,7 @@
 
   <section>
     <h2>Ограничения</h2>
-    <p class="note">Настройки рассчитаны на DPI Билайна. На других провайдерах может работать иначе. Аватарки каналов с <code>yt3.ggpht.com</code> могут не загружаться. Версия только для Windows 10/11 x64. На Android и iPhone не ставится. Голос Discord требует бесплатной регистрации WARP: если <code>setup-voice.bat</code> не может зарегистрироваться, включи системный VPN на минуту и запусти его снова либо подложи готовый <code>usque-config.json</code> с другого компьютера.</p>
+    <p class="note">Автоподбор покрывает фильтрацию по имени сайта (SNI): обычное подключение, верхний регистр, без SNI. При блокировке по IP-адресам или шейпинге скорости (например, <code>googlevideo</code> у Ростелекома) поможет только VPN. Аватарки каналов с <code>yt3.ggpht.com</code> могут не загружаться. Версия только для Windows 10/11 x64. На Android и iPhone не ставится. Голос Discord требует бесплатной регистрации WARP: если <code>setup-voice.bat</code> не может зарегистрироваться, включи системный VPN на минуту и запусти его снова либо подложи готовый <code>usque-config.json</code> с другого компьютера.</p>
   </section>
 
   <footer>

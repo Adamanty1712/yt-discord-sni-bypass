@@ -263,7 +263,8 @@ def open_config(icon=None, item=None):
                 json.dump({
                     "port": _port(),
                     "custom_domains": [],
-                    "discord_mode": "nosni",
+                    "discord_mode": "auto",
+                    "youtube_mode": "auto",
                 }, f, ensure_ascii=False, indent=2)
         except Exception as e:
             msgbox("Не удалось создать config.json: %r" % (e,), error=True)

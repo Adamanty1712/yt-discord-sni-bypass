@@ -1,5 +1,6 @@
 {
   "port": 8899,
   "custom_domains": [],
-  "discord_mode": "nosni"
+  "discord_mode": "auto",
+  "youtube_mode": "auto"
 }

@@ -31,7 +31,7 @@ import time
 import traceback
 import urllib.request
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 REPO_URL = "https://github.com/Adamanty1712/yt-discord-sni-bypass"
 UPDATE_URL = "https://api.github.com/repos/Adamanty1712/yt-discord-sni-bypass/releases/latest"
 
@@ -54,7 +54,8 @@ CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 DEFAULT_CONFIG = {
     "port": 8899,
     "custom_domains": [],
-    "discord_mode": "nosni",
+    "discord_mode": "auto",
+    "youtube_mode": "auto",
 }
 
 
@@ -460,9 +461,9 @@ def _save_autoprobe():
         pass
 
 
-def _probe_one(host, method, timeout=4.0):
+def _probe_one(host, method, timeout=4.0, max_ips=3):
     try:
-        ips = resolve_ips(host)[:3]
+        ips = resolve_ips(host)[:max_ips]
     except Exception:
         return False
     for ip in ips:
@@ -562,19 +563,128 @@ def _custom_mode(host):
     return None
 
 
+def _auto_service(key, compute, default):
+    cache = _load_autoprobe()
+    ent = cache.get(key)
+    if isinstance(ent, dict) and ent.get("mode") and time.time() - float(ent.get("ts", 0)) < AUTOPROBE_TTL:
+        return ent.get("mode")
+    owner = False
+    with _custom_lock:
+        ev = _custom_inflight.get(key)
+        if ev is None:
+            ev = threading.Event()
+            _custom_inflight[key] = ev
+            owner = True
+    if owner:
+        try:
+            mode = compute()
+        except Exception as e:
+            log("auto %s probe err: %r" % (key, e))
+            mode = default
+        finally:
+            cache = _load_autoprobe()
+            cache[key] = {"mode": mode, "ts": time.time()}
+            _save_autoprobe()
+            with _custom_lock:
+                _custom_inflight.pop(key, None)
+            ev.set()
+        return mode
+    ev.wait(20)
+    ent = _load_autoprobe().get(key)
+    if isinstance(ent, dict) and ent.get("mode"):
+        return ent.get("mode")
+    return default
+
+
+def _probe_discord_auto():
+    from concurrent.futures import ThreadPoolExecutor
+    res = {}
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        futs = {m: ex.submit(_probe_one, "discord.com", m, 2.0, 1) for m in ("plain", "upper", "nosni")}
+        for m, f in futs.items():
+            try:
+                res[m] = bool(f.result())
+            except Exception:
+                res[m] = False
+    if res.get("plain"):
+        mode = "plain"
+    elif res.get("upper"):
+        mode = "upper"
+    elif res.get("nosni"):
+        mode = "nosni"
+    else:
+        mode = "nosni"
+    log("auto discord probe: plain=%s upper=%s nosni=%s -> %s" % (res.get("plain"), res.get("upper"), res.get("nosni"), mode))
+    return mode
+
+
+def _probe_youtube_auto():
+    ok = False
+    try:
+        ok = bool(_probe_one("www.youtube.com", "plain", 2.0, 1))
+    except Exception:
+        ok = False
+    mode = "plain" if ok else "upper"
+    log("auto youtube plain probe: %s -> %s" % (ok, mode))
+    return mode
+
+
+def _prewarm_auto_modes():
+    if youtube_mode() == "auto":
+        try:
+            youtube_effective_mode()
+        except Exception:
+            pass
+    if discord_mode() == "auto":
+        try:
+            discord_effective_mode()
+        except Exception:
+            pass
+
+
+def youtube_mode():
+    v = str(CONFIG.get("youtube_mode", "auto")).strip().lower()
+    if v in ("upper", "plain"):
+        return v
+    return "auto"
+
+
+def youtube_effective_mode():
+    m = youtube_mode()
+    if m != "auto":
+        return m
+    return _auto_service("__auto_youtube__", _probe_youtube_auto, "upper")
+
+
 def discord_mode():
-    v = str(CONFIG.get("discord_mode", "nosni")).strip().lower()
+    v = str(CONFIG.get("discord_mode", "auto")).strip().lower()
     if v in ("plain", "tunnel", "off", "none"):
         return "plain"
-    return "nosni"
+    if v == "upper":
+        return "upper"
+    if v == "nosni":
+        return "nosni"
+    return "auto"
+
+
+def discord_effective_mode():
+    m = discord_mode()
+    if m != "auto":
+        return m
+    return _auto_service("__auto_discord__", _probe_discord_auto, "nosni")
 
 
 def mode_for(host):
     if matches(host, YT_SUFFIXES):
+        if youtube_effective_mode() == "plain":
+            return None
         return "yt"
     if matches(host, DC_SUFFIXES):
-        if discord_mode() == "plain":
+        m = discord_effective_mode()
+        if m == "plain":
             return None
+        if m == "upper":
+            return "upper"
         return "dc"
     return _custom_mode(host)
 
@@ -903,8 +1013,9 @@ def run_server():
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     srv.bind((LISTEN_HOST, LISTEN_PORT))
     srv.listen(512)
-    log("listening on %s:%d (version %s, discord_mode=%s)" % (LISTEN_HOST, LISTEN_PORT, __version__, discord_mode()))
+    log("listening on %s:%d (version %s, discord_mode=%s, youtube_mode=%s)" % (LISTEN_HOST, LISTEN_PORT, __version__, discord_mode(), youtube_mode()))
     threading.Thread(target=_update_thread, daemon=True).start()
+    threading.Thread(target=_prewarm_auto_modes, daemon=True).start()
     while True:
         try:
             conn, addr = srv.accept()
@@ -963,7 +1074,7 @@ def disable_system_proxy():
         log("disable proxy err: %r" % (e,))
 
 
-def proxy_https_status(host, path="/", timeout=12):
+def proxy_https_status(host, path="/", timeout=12, use_ca=True):
     t0 = time.time()
     raw = socket.create_connection((LISTEN_HOST, LISTEN_PORT), timeout=timeout)
     raw.settimeout(timeout)
@@ -977,7 +1088,7 @@ def proxy_https_status(host, path="/", timeout=12):
     head = buf.split(b"\r\n\r\n", 1)[0]
     if b" 200" not in head.split(b"\r\n", 1)[0]:
         raise OSError("proxy CONNECT failed: " + head.split(b"\r\n", 1)[0].decode("latin1", "replace"))
-    ctx = ssl.create_default_context(cafile=CA_CERT_PATH)
+    ctx = ssl.create_default_context(cafile=CA_CERT_PATH) if use_ca else ssl.create_default_context()
     ss = ctx.wrap_socket(raw, server_hostname=host)
     ss.sendall(("GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: ytproxy-selftest/%s\r\nConnection: close\r\n\r\n" % (path, host, __version__)).encode())
     data = b""
@@ -1036,15 +1147,17 @@ def run_selftest():
     listening = port_open()
     add(listening, "Прокси слушает порт %d" % LISTEN_PORT)
     if listening:
+        yt_ca = youtube_effective_mode() != "plain"
+        dc_ca = discord_effective_mode() != "plain"
         checks = [
-            ("www.youtube.com", "/", (200,), "YouTube"),
-            ("i.ytimg.com", "/vi/aqz-KE-bpKQ/hqdefault.jpg", (200,), "Картинки YouTube"),
-            ("discord.com", "/", (200,), "Discord"),
-            ("gateway.discord.gg", "/", tuple(range(200, 600)), "Discord Gateway"),
+            ("www.youtube.com", "/", (200,), "YouTube", yt_ca),
+            ("i.ytimg.com", "/vi/aqz-KE-bpKQ/hqdefault.jpg", (200,), "Картинки YouTube", yt_ca),
+            ("discord.com", "/", (200,), "Discord", dc_ca),
+            ("gateway.discord.gg", "/", tuple(range(200, 600)), "Discord Gateway", dc_ca),
         ]
-        for host, path, ok_codes, label in checks:
+        for host, path, ok_codes, label, use_ca in checks:
             try:
-                st, dt = proxy_https_status(host, path)
+                st, dt = proxy_https_status(host, path, use_ca=use_ca)
                 ok = st in ok_codes
                 add(ok, label, "HTTP %d, %.2f с" % (st, dt))
                 core_ok = core_ok and ok
@@ -1059,7 +1172,12 @@ def run_selftest():
     st = _read_update_state()
     if st.get("newer"):
         lines.append("[INFO] Доступно обновление %s: %s" % (st.get("latest"), st.get("url", REPO_URL)))
-    lines.append("[INFO] Discord: " + ("обычный туннель (discord_mode=plain)" if discord_mode() == "plain" else "перехват без SNI (discord_mode=nosni)"))
+    yt_eff = youtube_effective_mode()
+    dc_eff = discord_effective_mode()
+    yt_labels = {"plain": "обычный туннель", "upper": "перехват, SNI в верхнем регистре"}
+    dc_labels = {"plain": "обычный туннель", "upper": "перехват, SNI в верхнем регистре", "nosni": "перехват без SNI"}
+    lines.append("[INFO] YouTube: %s (%s, youtube_mode=%s)" % (yt_labels.get(yt_eff, yt_eff), yt_eff, youtube_mode()))
+    lines.append("[INFO] Discord: %s (%s, discord_mode=%s)" % (dc_labels.get(dc_eff, dc_eff), dc_eff, discord_mode()))
     lines.append("[INFO] Telegram не поддерживается: для приложения используйте tg-ws-proxy")
     lines.append("")
     lines.append("Итог: " + ("всё работает" if core_ok else "есть проблемы, смотри строки [FAIL]"))
