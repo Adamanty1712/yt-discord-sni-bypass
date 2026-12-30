@@ -17,11 +17,12 @@ APP_NAME = "yt-discord-sni-bypass"
 PROTECTED_FILES = {
     "ca.crt", "ca.key", "ca.thumbprint",
     "config.json", "autoprobe.json", "update_state.json",
-    "report.txt", "proxy.log", "proxy.log.1", "tray.log", "voice-tunnel.log",
+    "report.txt", "proxy.log", "proxy.log.1", "tray.log", "voice-tunnel.log", "warp-socks.log",
     "usque-config.json",
 }
 PROTECTED_PATHS = {
     "usque/config.json", "usque/usque_err.log", "usque/usque_out.log",
+    "usque/usque_socks_err.log", "usque/usque_socks_out.log",
 }
 
 

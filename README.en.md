@@ -26,9 +26,9 @@ A local proxy for Windows 10/11 x64 that bypasses SNI-based DPI blocking of YouT
 The DPI filter reads the SNI hostname in the TLS handshake and drops connections to blocked names. The local proxy (`127.0.0.1:8899`) intercepts only the listed domains with a locally trusted CA and re-encrypts upstream as follows:
 
 1. YouTube and Google pages: the upstream SNI is UPPERCASE (`WWW.YOUTUBE.COM`). The DPI match is case-sensitive; Google servers do not care.
-2. Video (`*.googlevideo.com`): connects to the Google cache IP from DNS using SNI `www.google.com` and the real video host in the HTTP `Host` header.
+2. Video (`*.googlevideo.com`) and channel avatars (`yt3.ggpht.com`): relayed end-to-end through a local Cloudflare WARP SOCKS5 proxy (`usque socks` on `127.0.0.1:1081`, kept alive by `warp-socks.ps1`). Beeline blocks Google video cache IPs at the network level, which the SNI trick cannot bypass. If WARP is not running, the proxy falls back to the old route: Google cache IP from DNS, SNI `www.google.com`, real video host in the HTTP `Host` header.
 3. Discord: connects to Discord servers with no SNI at all; Cloudflare routes by the `Host` header.
-4. Discord voice: UDP ports 19294–19344 and 50000–50100 are blocked on Beeline, so voice address ranges `104.29.128.0/18` and `35.217.0.0/16` are routed through a usque (Cloudflare WARP MASQUE over HTTP/2) tunnel.
+4. Discord voice: UDP ports 19294–19344 and 50000–50100 are blocked on Beeline, so voice address ranges `104.29.128.0/18` and `35.217.0.0/16` are routed through a usque (Cloudflare WARP MASQUE over HTTP/2) tunnel. The same `usque` in SOCKS mode serves video and avatars.
 
 Telegram is **not** handled by the proxy: its servers are blocked by IP ranges on Beeline, and routing it through WARP from Russia was tested and is too unreliable. An optional separate component (`setup-telegram.bat`) downloads [Flowseal tg-ws-proxy](https://github.com/Flowseal/tg-ws-proxy) for Telegram Desktop.
 
@@ -63,7 +63,7 @@ Manual install without the installer: unpack `yt-discord-sni-bypass-portable.zip
 
 `youtube_mode`: `auto` (default; plain if it works, otherwise uppercase SNI + Google cache routing), `upper` (always bypass), `plain` (do not intercept). Restart the proxy from the tray after editing.
 
-These modes cover SNI-based filtering; IP-level blocking or bandwidth throttling (e.g. `googlevideo` on Rostelecom) still needs a VPN or another tool.
+These modes cover SNI-based filtering. IP-level blocking of Google video caches (`googlevideo.com`) is bypassed by routing video through the WARP SOCKS proxy; if it is off, video will not play. Bandwidth throttling (e.g. `googlevideo` on Rostelecom) is not fixed by WARP either.
 
 For each custom domain the proxy probes three methods once (plain, uppercase SNI, no SNI + Host), picks a working one and caches it in `autoprobe.json` for 6 hours. Subdomains are covered automatically. Manual probe: `ytproxy.exe --probe example.com`.
 
@@ -92,7 +92,7 @@ This builds `dist\ytproxy.exe` and `dist\yttray.exe` and copies them to the repo
 
 - Windows 10/11 x64 only.
 - Tuned for Beeline DPI behaviour; other ISPs may filter differently.
-- Channel avatars from `yt3.ggpht.com` may not load (does not affect video playback).
+- Channel avatars (`yt3.ggpht.com`) go through the same WARP SOCKS proxy as video; if WARP is not running they do not load (see `warp-socks.log`).
 - Default port is 8899. If it is busy, the proxy will not start.
 - Voice needs its own WARP registration made by `setup-voice.bat`.
 - Python proxy is fine for 1080p; 4K on very fast connections may be limited by Python throughput.

@@ -84,3 +84,15 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 Register-ScheduledTask -TaskName 'YTDiscordVoiceTunnel' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 Start-ScheduledTask -TaskName 'YTDiscordVoiceTunnel'
 Write-Output 'Voice tunnel task installed and started.'
+
+# Video and avatars go through a local WARP SOCKS5 proxy (usque socks, warp-socks.ps1).
+$warpScript = Join-Path $scriptDir 'warp-socks.ps1'
+if (Test-Path $warpScript) {
+    $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    Set-ItemProperty -Path $runKey -Name 'YTWarpSocks' -Value ('powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $warpScript + '"')
+    $socksUp = Get-NetTCPConnection -LocalPort 1081 -State Listen -ErrorAction SilentlyContinue
+    if (-not $socksUp) {
+        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', $warpScript) -WindowStyle Hidden
+    }
+    Write-Output 'WARP video tunnel (warp-socks.ps1) installed and started.'
+}

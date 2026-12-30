@@ -35,6 +35,14 @@ if ($hasTray) {
     Set-ItemProperty -Path $runKey -Name 'YTDiscordBypass' -Value ('"' + $proxyExe + '"')
 }
 
+$warpScript = Join-Path $dir 'warp-socks.ps1'
+if ((Test-Path $warpScript) -and (Test-Path (Join-Path $dir 'usque\config.json'))) {
+    Set-ItemProperty -Path $runKey -Name 'YTWarpSocks' -Value ('powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $warpScript + '"')
+    if (-not (Get-NetTCPConnection -LocalPort 1081 -State Listen -ErrorAction SilentlyContinue)) {
+        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', $warpScript) -WindowStyle Hidden
+    }
+}
+
 Write-Host '3/4 Starting proxy...'
 $listening = $false
 for ($i = 0; $i -lt 20; $i++) {

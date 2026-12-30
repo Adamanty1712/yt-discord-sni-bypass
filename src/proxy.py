@@ -11,6 +11,10 @@ How it works:
     WITHOUT SNI at all; Cloudflare routes by the Host/:authority header.
   * Extra domains from config.json are probed automatically: plain, uppercase
     SNI, or no-SNI + Host; the working method is remembered.
+  * Video servers (*.googlevideo.com) and channel avatars (yt3.ggpht.com) are
+    passed end-to-end through a local Cloudflare WARP SOCKS5 proxy (usque
+    socks, see warp-socks.ps1). Beeline blocks some GGC cache IPs at the
+    network level, so the SNI trick alone cannot deliver video there.
   * Everything else is passed through as an opaque CONNECT tunnel.
   * Default run mode is a small watchdog that restarts the proxy on crash and
     disables the Windows system proxy if it keeps crashing, so browsers do not
@@ -31,7 +35,7 @@ import time
 import traceback
 import urllib.request
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 REPO_URL = "https://github.com/Adamanty1712/yt-discord-sni-bypass"
 UPDATE_URL = "https://api.github.com/repos/Adamanty1712/yt-discord-sni-bypass/releases/latest"
 
@@ -56,6 +60,8 @@ DEFAULT_CONFIG = {
     "custom_domains": [],
     "discord_mode": "auto",
     "youtube_mode": "auto",
+    "warp_socks": "127.0.0.1:1081",
+    "warp_hosts": ["googlevideo.com", "yt3.ggpht.com"],
 }
 
 
@@ -84,6 +90,13 @@ LISTEN_PORT = int(os.environ.get("YT_PROXY_PORT") or CONFIG.get("port", 8899))
 CUSTOM_SUFFIXES = tuple(
     str(x).strip().lower().lstrip("*").lstrip(".")
     for x in CONFIG.get("custom_domains", []) if str(x).strip()
+)
+# Hosts that go through the local WARP SOCKS5 proxy (usque socks) instead of
+# the SNI trick. Empty warp_socks disables this route.
+WARP_SOCKS = str(CONFIG.get("warp_socks", "127.0.0.1:1081") or "").strip()
+WARP_SUFFIXES = tuple(
+    str(x).strip().lower().lstrip("*").lstrip(".")
+    for x in (CONFIG.get("warp_hosts", ["googlevideo.com", "yt3.ggpht.com"]) or []) if str(x).strip()
 )
 
 RELAY_BUF = 1 << 20
@@ -788,9 +801,99 @@ def relay(a, b):
             pass
 
 
+def _recv_exact(sock, n):
+    buf = b""
+    while len(buf) < n:
+        part = sock.recv(n - len(buf))
+        if not part:
+            raise OSError("socks5 closed")
+        buf += part
+    return buf
+
+
+def parse_warp_socks():
+    spec = WARP_SOCKS
+    if not spec:
+        return None
+    h, _, p = spec.rpartition(":")
+    if not h:
+        h, p = "127.0.0.1", spec
+    try:
+        return h.strip("[]"), int(p)
+    except Exception:
+        return None
+
+
+def socks5_connect(proxy, host, port, timeout=6):
+    """Open a SOCKS5 CONNECT tunnel to host:port; domain names are resolved by the proxy."""
+    ph, pp = proxy
+    s = socket.create_connection((ph, pp), timeout=timeout)
+    s.settimeout(timeout)
+    try:
+        s.sendall(b"\x05\x01\x00")
+        if _recv_exact(s, 2) != b"\x05\x00":
+            raise OSError("socks5 greeting rejected")
+        try:
+            hb = host.encode("idna") if any(ord(c) > 127 for c in host) else host.encode("ascii")
+        except Exception:
+            hb = host.encode("ascii", "ignore")
+        s.sendall(b"\x05\x01\x00\x03" + bytes([len(hb)]) + hb + struct.pack(">H", port))
+        hdr = _recv_exact(s, 4)
+        if hdr[0] != 5 or hdr[1] != 0:
+            raise OSError("socks5 connect failed (code %d)" % hdr[1])
+        if hdr[3] == 1:
+            _recv_exact(s, 4)
+        elif hdr[3] == 4:
+            _recv_exact(s, 16)
+        elif hdr[3] == 3:
+            _recv_exact(s, _recv_exact(s, 1)[0])
+        else:
+            raise OSError("socks5 bad address type")
+        _recv_exact(s, 2)
+        return s
+    except Exception:
+        try:
+            s.close()
+        except Exception:
+            pass
+        raise
+
+
+def warp_route(host):
+    return bool(WARP_SUFFIXES) and parse_warp_socks() is not None and matches(host, WARP_SUFFIXES)
+
+
+def try_warp_tunnel(conn, host, port):
+    """Relay the raw TLS stream to host:port through the local WARP SOCKS5 proxy."""
+    proxy = parse_warp_socks()
+    if proxy is None:
+        return False
+    try:
+        up = socks5_connect(proxy, host, port)
+    except Exception as e:
+        log("warp socks fail %s:%s %r" % (host, port, e))
+        return False
+    try:
+        conn.sendall(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+    except Exception:
+        try:
+            up.close()
+        except Exception:
+            pass
+        return True
+    _tune_socket(conn)
+    up.settimeout(None)
+    conn.settimeout(None)
+    relay(conn, up)
+    return True
+
+
 def do_connect(conn, host, port):
     host = clean_host(host)
     mode = mode_for(host) if port == 443 else None
+    if mode == "yt" and warp_route(host):
+        if try_warp_tunnel(conn, host, port):
+            return
     if mode:
         client_tls = None
         upstream = None
@@ -1146,6 +1249,17 @@ def run_selftest():
     core_ok = core_ok and proxy_set
     listening = port_open()
     add(listening, "Прокси слушает порт %d" % LISTEN_PORT)
+    warp_proxy = parse_warp_socks()
+    if warp_proxy:
+        warp_ok = False
+        try:
+            ws = socket.create_connection(warp_proxy, timeout=1.5)
+            ws.close()
+            warp_ok = True
+        except Exception:
+            warp_ok = False
+        add(warp_ok, "WARP SOCKS для видео YouTube", "%s:%d %s" % (warp_proxy[0], warp_proxy[1], "слушает" if warp_ok else "не отвечает, проверь warp-socks.ps1"))
+        core_ok = core_ok and warp_ok
     if listening:
         yt_ca = youtube_effective_mode() != "plain"
         dc_ca = discord_effective_mode() != "plain"
@@ -1155,6 +1269,8 @@ def run_selftest():
             ("discord.com", "/", (200,), "Discord", dc_ca),
             ("gateway.discord.gg", "/", tuple(range(200, 600)), "Discord Gateway", dc_ca),
         ]
+        if warp_route("redirector.googlevideo.com"):
+            checks.append(("redirector.googlevideo.com", "/generate_204", (204,), "Видео YouTube (googlevideo через WARP)", False))
         for host, path, ok_codes, label, use_ca in checks:
             try:
                 st, dt = proxy_https_status(host, path, use_ca=use_ca)
@@ -1178,6 +1294,8 @@ def run_selftest():
     dc_labels = {"plain": "обычный туннель", "upper": "перехват, SNI в верхнем регистре", "nosni": "перехват без SNI"}
     lines.append("[INFO] YouTube: %s (%s, youtube_mode=%s)" % (yt_labels.get(yt_eff, yt_eff), yt_eff, youtube_mode()))
     lines.append("[INFO] Discord: %s (%s, discord_mode=%s)" % (dc_labels.get(dc_eff, dc_eff), dc_eff, discord_mode()))
+    if warp_route("redirector.googlevideo.com"):
+        lines.append("[INFO] Видео YouTube: через WARP SOCKS %s" % WARP_SOCKS)
     lines.append("[INFO] Telegram не поддерживается: для приложения используйте tg-ws-proxy")
     lines.append("")
     lines.append("Итог: " + ("всё работает" if core_ok else "есть проблемы, смотри строки [FAIL]"))
